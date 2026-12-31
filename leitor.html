@@ -2,9 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Abrindo PDF... | Guia Clínico</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script>
     (function () {
       try {
@@ -13,17 +11,98 @@
           document.documentElement.classList.add('dark');
         }
       } catch (_) {}
+    })();
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    html.dark, html.dark body {
+      background: #0f172a;
+      color-scheme: dark;
+    }
+    .viewer-wrap {
+      width: 100%;
+      height: calc(100dvh - 64px);
+      background: #eef2f6;
+    }
+    html.dark .viewer-wrap {
+      background: #090f1d;
+    }
+    .pdf-embed {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .error-box {
+      display: none;
+      height: 100%;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      color: #334155;
+    }
+    html.dark .error-box {
+      color: #cbd5e1;
+    }
+  </style>
+  <meta name="theme-color" content="#0e7490">
+  <title>Biblioteca | Guia Clínico — UFC Sobral</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: { primary: '#0e7490', secondary: '#155e75', accent: '#ecfeff', paper: '#ffffff' }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-page="leitor" class="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 antialiased">
+  <site-header></site-header>
 
+  <main class="viewer-wrap">
+    <iframe id="pdfFrame" class="pdf-embed" title="Leitor de PDF" allowfullscreen></iframe>
+    <div id="errorBox" class="error-box">
+      <div>
+        <p class="text-base font-semibold mb-3">Arquivo PDF não encontrado ou endereço inválido.</p>
+        <a href="./index.html" class="inline-flex items-center px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold">
+          Voltar ao Guia Clínico
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <script src="./components/header-component.js" defer></script>
+  <script>
+    (function () {
       const params = new URLSearchParams(location.search);
       const rawPdf = params.get('pdf');
       const rawDrive = params.get('drive');
       const titulo = (params.get('titulo') || '').trim();
 
-      function resolveTarget() {
+      if (titulo) {
+        document.title = titulo + ' | Guia Clínico';
+      }
+
+      function resolveSource() {
         const driveSource = rawDrive || (rawPdf && /^https:\/\/drive\.google\.com\//i.test(rawPdf) ? rawPdf : null);
         if (driveSource) {
           if (/^[A-Za-z0-9_-]{10,}$/.test(driveSource.trim())) {
-            return 'https://drive.google.com/file/d/' + driveSource.trim() + '/view';
+            return 'https://drive.google.com/file/d/' + driveSource.trim() + '/preview';
           }
           try {
             const u = new URL(driveSource);
@@ -31,7 +110,7 @@
               const m = u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)/);
               const id = m ? m[1] : (/^\/(?:open|uc)\/?$/.test(u.pathname) ? u.searchParams.get('id') : null);
               if (id && /^[A-Za-z0-9_-]{10,}$/.test(id)) {
-                return 'https://drive.google.com/file/d/' + id + '/view';
+                return 'https://drive.google.com/file/d/' + id + '/preview';
               }
             }
           } catch (_) {}
@@ -48,131 +127,30 @@
         return null;
       }
 
-      const targetUrl = resolveTarget();
-      window.__pdfTarget = { url: targetUrl, titulo: titulo };
+      const frame = document.getElementById('pdfFrame');
+      const errorBox = document.getElementById('errorBox');
+      const src = resolveSource();
 
-      if (targetUrl) {
-        const novaGuia = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-        if (novaGuia) {
-          if (window.history.length > 1) {
-            window.history.back();
-          }
-          setTimeout(function () {
-            window.location.replace('./index.html');
-          }, 350);
-        }
-      }
-    })();
-  </script>
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --ink: #0f172a;
-      --muted: #64748b;
-      --stroke: #e2e8f0;
-      --primary: #0e7490;
-    }
-    html.dark {
-      --bg: #0f172a;
-      --surface: #131c2e;
-      --ink: #f1f5f9;
-      --muted: #94a3b8;
-      --stroke: #1e293b;
-      --primary: #0891b2;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-    }
-    .card {
-      width: min(420px, 100%);
-      background: var(--surface);
-      border: 1px solid var(--stroke);
-      border-radius: 16px;
-      padding: 24px;
-      text-align: center;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 18px;
-      line-height: 1.35;
-    }
-    p {
-      margin: 0 0 20px;
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    a.btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px 18px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      text-decoration: none;
-    }
-    a.btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-    }
-    a.btn-secondary {
-      border: 1px solid var(--stroke);
-      color: var(--ink);
-      background: transparent;
-    }
-  </style>
-</head>
-<body>
-  <main class="card">
-    <h1 id="bookTitle">Documento PDF</h1>
-    <p id="statusMsg">Toque abaixo para abrir o arquivo em uma nova guia.</p>
-    <div class="actions">
-      <a id="openBtn" class="btn btn-primary" href="./index.html" target="_blank" rel="noopener noreferrer">Abrir PDF em nova guia</a>
-      <a id="backBtn" class="btn btn-secondary" href="./index.html">Voltar ao Guia Clínico</a>
-    </div>
-  </main>
-
-  <script>
-    (function () {
-      const info = window.__pdfTarget || {};
-      const titleEl = document.getElementById('bookTitle');
-      const msgEl = document.getElementById('statusMsg');
-      const openBtn = document.getElementById('openBtn');
-      const backBtn = document.getElementById('backBtn');
-
-      if (info.titulo) {
-        titleEl.textContent = info.titulo;
-        document.title = info.titulo + ' | Guia Clínico';
-      }
-
-      if (info.url) {
-        openBtn.href = info.url;
+      if (src) {
+        frame.src = src;
+        if (titulo) frame.title = titulo;
       } else {
-        openBtn.style.display = 'none';
-        msgEl.textContent = 'Arquivo PDF inválido ou não encontrado.';
+        frame.style.display = 'none';
+        errorBox.style.display = 'grid';
       }
 
-      backBtn.addEventListener('click', function (e) {
-        if (window.history.length > 1) {
-          e.preventDefault();
-          window.history.back();
-        }
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      customElements.whenDefined('site-header').then(function () {
+        const backBtn = document.querySelector('site-header #back-btn');
+        if (!backBtn) return;
+        backBtn.classList.remove('hidden');
+        backBtn.classList.add('inline-flex');
+        backBtn.addEventListener('click', function () {
+          window.location.href = './index.html';
+        });
       });
     })();
   </script>
