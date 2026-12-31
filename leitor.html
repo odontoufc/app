@@ -4,31 +4,177 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Abrindo PDF... | Guia Clínico</title>
-  <style>
-    body{margin:0;min-height:100dvh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#0f172a;color:#f1f5f9;text-align:center;padding:24px}
-    a{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#0e7490;color:#fff;text-decoration:none;font-weight:600}
-  </style>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script>
     (function () {
-      const params = new URLSearchParams(location.search);
-      const raw = params.get('pdf') || 'banco_de_dados/livros/odontograma.pdf';
       try {
-        const url = new URL(raw, location.href);
-        if (url.origin === location.origin && /\.pdf$/i.test(url.pathname)) {
-          window.location.replace(url.href);
-          return;
+        const t = localStorage.getItem('theme');
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
         }
       } catch (_) {}
-      document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('msg').textContent = 'Arquivo PDF inválido ou não encontrado.';
+
+      const params = new URLSearchParams(location.search);
+      const rawPdf = params.get('pdf');
+      const rawDrive = params.get('drive');
+      const titulo = (params.get('titulo') || '').trim();
+
+      function resolveTarget() {
+        const driveSource = rawDrive || (rawPdf && /^https:\/\/drive\.google\.com\//i.test(rawPdf) ? rawPdf : null);
+        if (driveSource) {
+          if (/^[A-Za-z0-9_-]{10,}$/.test(driveSource.trim())) {
+            return 'https://drive.google.com/file/d/' + driveSource.trim() + '/view';
+          }
+          try {
+            const u = new URL(driveSource);
+            if (u.protocol === 'https:' && u.hostname === 'drive.google.com') {
+              const m = u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)/);
+              const id = m ? m[1] : (/^\/(?:open|uc)\/?$/.test(u.pathname) ? u.searchParams.get('id') : null);
+              if (id && /^[A-Za-z0-9_-]{10,}$/.test(id)) {
+                return 'https://drive.google.com/file/d/' + id + '/view';
+              }
+            }
+          } catch (_) {}
+          return null;
+        }
+
+        const file = rawPdf || 'banco_de_dados/livros/odontograma.pdf';
+        try {
+          const url = new URL(file, location.href);
+          if (url.origin === location.origin && /\.pdf$/i.test(url.pathname)) {
+            return url.href;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      const targetUrl = resolveTarget();
+      window.__pdfTarget = { url: targetUrl, titulo: titulo };
+
+      if (targetUrl) {
+        const novaGuia = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        if (novaGuia) {
+          if (window.history.length > 1) {
+            window.history.back();
+          }
+          setTimeout(function () {
+            window.location.replace('./index.html');
+          }, 350);
+        }
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --stroke: #e2e8f0;
+      --primary: #0e7490;
+    }
+    html.dark {
+      --bg: #0f172a;
+      --surface: #131c2e;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --stroke: #1e293b;
+      --primary: #0891b2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .card {
+      width: min(420px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--stroke);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    p {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    a.btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    a.btn-secondary {
+      border: 1px solid var(--stroke);
+      color: var(--ink);
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1 id="bookTitle">Documento PDF</h1>
+    <p id="statusMsg">Toque abaixo para abrir o arquivo em uma nova guia.</p>
+    <div class="actions">
+      <a id="openBtn" class="btn btn-primary" href="./index.html" target="_blank" rel="noopener noreferrer">Abrir PDF em nova guia</a>
+      <a id="backBtn" class="btn btn-secondary" href="./index.html">Voltar ao Guia Clínico</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const info = window.__pdfTarget || {};
+      const titleEl = document.getElementById('bookTitle');
+      const msgEl = document.getElementById('statusMsg');
+      const openBtn = document.getElementById('openBtn');
+      const backBtn = document.getElementById('backBtn');
+
+      if (info.titulo) {
+        titleEl.textContent = info.titulo;
+        document.title = info.titulo + ' | Guia Clínico';
+      }
+
+      if (info.url) {
+        openBtn.href = info.url;
+      } else {
+        openBtn.style.display = 'none';
+        msgEl.textContent = 'Arquivo PDF inválido ou não encontrado.';
+      }
+
+      backBtn.addEventListener('click', function (e) {
+        if (window.history.length > 1) {
+          e.preventDefault();
+          window.history.back();
+        }
       });
     })();
   </script>
-</head>
-<body>
-  <div>
-    <p id="msg">Abrindo livro no leitor do navegador...</p>
-    <a id="fallback" href="./index.html">Voltar ao Guia Clínico</a>
-  </div>
 </body>
 </html>
