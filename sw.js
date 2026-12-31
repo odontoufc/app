@@ -1,12 +1,12 @@
 /*
  * Guia Clínico — service worker para GitHub Pages (/app/).
- * Versão 02: leitura imediata do cache, download explícito dos livros/capas,
- * recuperação correta entre caches e suporte a leituras parciais de PDF.
+ * Versão 03: leitura imediata do cache, download explícito dos livros/capas
+ * (incluindo Prótese), recuperação correta entre caches e leituras parciais de PDF.
  * Substitua somente /sw.js na raiz do repositório.
  */
 'use strict';
 
-const VERSION = '2026-11-02-01';
+const VERSION = '2026-12-30-01';
 const PREFIX = 'guia-clinico-offline-';
 const SHELL_CACHE = `${PREFIX}shell-${VERSION}`;
 
@@ -33,16 +33,11 @@ const SHELL_FILES = [
   'banco_de_dados/prescricoes.js',
   'banco_de_dados/protocolos_dentistica.js',
   'banco_de_dados/protocolos_endodontia.js',
-  'banco_de_dados/protocolos_periodontia.js',
-  'reabilitacao-oral/index.html',
-  'reabilitacao-oral/dados.js',
-  'reabilitacao-oral/aplicativo.js',
-  'reabilitacao-oral/estilos.css'
+  'banco_de_dados/protocolos_periodontia.js'
 ];
 
 // Materiais grandes: baixados quando o aluno toca em "Baixar conteúdos".
-// O cabeçalho ainda conta os nomes antigos .png. Mantemos esses caminhos
-// como chaves de compatibilidade, mas buscamos as imagens reais .webp.
+// Mantemos os aliases .png por compatibilidade e buscamos as imagens reais .webp.
 const COVER_ALIASES = new Map([
   ['capas/dentistica.png', 'capas/dentistica.webp'],
   ['capas/periodontia.png', 'capas/periodontia.webp'],
@@ -53,9 +48,9 @@ const COVER_ALIASES = new Map([
 const CONTENT_FILES = [
   'banco_de_dados/livros/manual.pdf',
   'banco_de_dados/livros/odontograma.pdf',
-  ...COVER_ALIASES.keys(),
-  ...Array.from({ length: 107 }, (_, i) =>
-    `reabilitacao-oral/assets/paginas/pagina-${String(i + 1).padStart(3, '0')}.webp`)
+  'banco_de_dados/livros/protese.pdf',
+  'capas/protese.webp',
+  ...COVER_ALIASES.keys()
 ];
 
 const EXTERNAL_FILES = [
@@ -116,9 +111,7 @@ async function saveLocal(cache, path, forceRefresh = false) {
 
 // Atualiza somente as cinco capas que foram substituídas no GitHub.
 // Mantém as mesmas chaves .png e .webp para que o contador offline e as páginas
-// continuem funcionando. Não mexe em livros nem nas páginas de Reabilitação Oral.
-// Se não houver internet, conserva as imagens anteriores e tenta novamente
-// na próxima atualização manual dos conteúdos.
+// continuem funcionando. Não mexe nos livros já baixados.
 async function refreshOptimizedCovers(cache) {
   const marker = absolute(`__covers_revision_${COVER_REVISION}`);
   if (await cache.match(marker)) return true;
@@ -166,10 +159,12 @@ self.addEventListener('install', event => {
     const home = await shell.match(absolute('index.html'));
     await shell.put(absolute(''), home.clone());
 
-    // As capas compactadas têm poucos KB: renova apenas essas cinco imagens.
-    // Preserva o mesmo cache de conteúdo e evita baixar novamente livros grandes.
+    // Garante as capas leves imediatamente no cache de conteúdo sem baixar os PDFs grandes.
     const contentCache = await caches.open(CONTENT_CACHE);
     await refreshOptimizedCovers(contentCache);
+    if (!await contentCache.match(absolute('capas/protese.webp'))) {
+      await saveLocal(contentCache, 'capas/protese.webp');
+    }
 
     // O funcionamento de Tailwind, Lucide e PDF.js offline depende dessas
     // bibliotecas externas. Falhas são não fatais; podem ser tentadas pelo botão.
@@ -186,6 +181,18 @@ self.addEventListener('activate', event => {
     await Promise.all(keys.filter(key =>
       key.startsWith(PREFIX + 'shell-') && key !== SHELL_CACHE
     ).map(key => caches.delete(key)));
+
+    // Remove arquivos antigos da seção reabilitacao-oral do cache de conteúdo.
+    if (keys.includes(CONTENT_CACHE)) {
+      const contentCache = await caches.open(CONTENT_CACHE);
+      const cachedRequests = await contentCache.keys();
+      await Promise.all(
+        cachedRequests
+          .filter(req => new URL(req.url).pathname.includes('/reabilitacao-oral/'))
+          .map(req => contentCache.delete(req))
+      );
+    }
+
     await self.clients.claim();
     // Não inicia automaticamente os downloads grandes na abertura do app.
   })());
