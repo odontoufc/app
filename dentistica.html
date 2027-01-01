@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     
 <!-- Inicialização imediata do tema -->
 <style>
@@ -75,6 +75,17 @@
     </script>
     <link rel="stylesheet" href="./style.css">
     <meta name="description" content="Guia clínico de Dentística: siglas, modelos de prontuário, odontograma, materiais e protocolos clínicos.">
+
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', {
+            scope: './',
+            updateViaCache: 'none'
+        }).catch(() => {});
+    });
+}
+</script>
 </head>
 <body data-page="dentistica" class="bg-gray-50 dark:bg-gray-900 dark:text-gray-100 text-gray-800 flex flex-col min-h-screen text-base antialiased transition-colors duration-200">
 
@@ -128,11 +139,11 @@
                             <div><span class="block font-semibold text-gray-800 dark:text-gray-200">Exemplos</span><span class="text-xs text-gray-500 dark:text-gray-400">Preenchimento</span></div>
                             <i data-lucide="chevron-right" class="ml-auto w-5 h-5 text-gray-300 dark:text-gray-600"></i>
                         </button>
-                        <button type="button" onclick="window.location.href='./leitor.html?pdf=banco_de_dados%2Flivros%2Fodontograma.pdf&amp;titulo=Odontograma%3A%20Guia%20Pr%C3%A1tico'" class="w-full p-4 border border-gray-200 dark:border-gray-700 rounded-xl hover:border-primary hover:bg-blue-50 dark:hover:bg-gray-700 transition flex items-center gap-4 text-left">
+                        <a href="./banco_de_dados/livros/odontograma.pdf" target="_blank" rel="noopener noreferrer" class="w-full p-4 border border-gray-200 dark:border-gray-700 rounded-xl hover:border-primary hover:bg-blue-50 dark:hover:bg-gray-700 transition flex items-center gap-4 text-left">
                             <div class="p-3 bg-purple-100 dark:bg-purple-900/40 rounded-full text-purple-700 dark:text-purple-400 shrink-0"><i data-lucide="book-open" class="w-5 h-5"></i></div>
                             <div><span class="block font-semibold text-gray-800 dark:text-gray-200">Odontograma</span><span class="text-xs text-gray-500 dark:text-gray-400">Consultar livro digital</span></div>
-                            <i data-lucide="chevron-right" class="ml-auto w-5 h-5 text-gray-300 dark:text-gray-600"></i>
-                        </button>
+                            <i data-lucide="external-link" class="ml-auto w-5 h-5 text-gray-300 dark:text-gray-600"></i>
+                        </a>
                     </div>
                     <div id="dynamic-content-area-dentistica" class="hidden">
                         <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-100 dark:border-gray-700">
