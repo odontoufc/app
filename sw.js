@@ -1,12 +1,13 @@
 /*
  * Guia Clínico — service worker para GitHub Pages (/app/).
- * Versão 03: leitura imediata do cache, download explícito dos livros/capas
- * (incluindo Prótese), recuperação correta entre caches e leituras parciais de PDF.
+ * Versão 04: substitui leitor.html por biblioteca.html no pré-cache,
+ * remove dependências obsoletas do PDF.js e mantém o suporte offline
+ * aos livros (incluindo leituras parciais HTTP 206 no visualizador nativo).
  * Substitua somente /sw.js na raiz do repositório.
  */
 'use strict';
 
-const VERSION = '2026-12-30-01';
+const VERSION = '2027-01-01-01';
 const PREFIX = 'guia-clinico-offline-';
 const SHELL_CACHE = `${PREFIX}shell-${VERSION}`;
 
@@ -22,7 +23,7 @@ const absolute = path => new URL(path, BASE).href;
 // Núcleo do aplicativo: é preparado ao instalar/atualizar o service worker.
 const SHELL_FILES = [
   'index.html', 'dentistica.html', 'periodontia.html',
-  'endodontia.html', 'cirurgia.html', 'prescricoes.html', 'leitor.html',
+  'endodontia.html', 'cirurgia.html', 'prescricoes.html', 'biblioteca.html',
   'style.css', 'app.js', 'manifest.webmanifest', 'favicon.svg',
   'icon-192.png', 'icon-512.png', 'logoufc.png',
   'components/header-component.js', 'components/footer-component.js',
@@ -56,9 +57,7 @@ const CONTENT_FILES = [
 const EXTERNAL_FILES = [
   ['https://cdn.tailwindcss.com/', 'no-cors'],
   ['https://unpkg.com/lucide@latest', 'no-cors'],
-  ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs', 'cors'],
-  ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs', 'cors'],
-  ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf_viewer.min.css', 'no-cors'],
+  ['https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', 'no-cors'],
   ['https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap', 'no-cors'],
   ['https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap', 'no-cors']
 ];
@@ -166,7 +165,7 @@ self.addEventListener('install', event => {
       await saveLocal(contentCache, 'capas/protese.webp');
     }
 
-    // O funcionamento de Tailwind, Lucide e PDF.js offline depende dessas
+    // O funcionamento de Tailwind e Lucide offline depende dessas
     // bibliotecas externas. Falhas são não fatais; podem ser tentadas pelo botão.
     const external = await caches.open(EXTERNAL_CACHE);
     await queue(EXTERNAL_FILES, pair => saveExternal(external, pair), 3);
