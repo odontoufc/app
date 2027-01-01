@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     
 <!-- Inicialização imediata do tema -->
 <style>
@@ -71,6 +71,7 @@
             }
         }
     </script>
+    <link rel="prefetch" href="./biblioteca.html">
     <link rel="stylesheet" href="./style.css">
 
 <!-- Habilitar funcionamento offline do Guia Clínico -->
@@ -78,7 +79,10 @@
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', {
-            scope: './'
+            scope: './',
+            updateViaCache: 'none'
+        }).then((reg) => {
+            reg.update();
         }).catch(error => {
             console.error('Erro ao ativar modo offline:', error);
         });
